@@ -1,45 +1,39 @@
 name: Daily Release
-
-on:
-  schedule:
-    - cron: '0 0 * * *'  # Runs at 00:00 UTC every day.
-  workflow_dispatch:
-
 jobs:
   release:
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v2
+    - name: Checkout Repository
+      uses: actions/checkout@v2
+    - name: Setup Node.js (LTS)
+      uses: actions/setup-node@v2
+      with:
+        node-version: lts/*
+    - name: Install Dependencies
+      run: yarn install
+    - name: Generate Documentation
+      run: yarn docs
+    - name: Build Project
+      run: yarn build
+    - name: Commit Built Files and Documentation
+      run: 'git config --global user.email "github-actions[bot]@users.noreply.github.com"
 
-      - name: Setup Node.js (LTS)
-        uses: actions/setup-node@v2
-        with:
-          node-version: 'lts/*'  # Use the latest LTS version of Node.js
+        git config --global user.name "github-actions[bot]"
 
-      - name: Install Dependencies
-        run: yarn install
+        git add .  # Add all files, including documentation
 
-      - name: Generate Documentation
-        run: yarn docs
+        git commit -m "chore: build and documentation for release"
 
-      - name: Build Project
-        run: yarn build
+        git push
 
-      - name: Commit Built Files and Documentation
-        run: |
-          git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git config --global user.name "github-actions[bot]"
-          git add .  # Add all files, including documentation
-          git commit -m "chore: build and documentation for release"
-          git push
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Run semantic-release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: yarn semantic-release
-        
+        '
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    - name: Run semantic-release
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+      run: yarn semantic-release
+'on':
+  workflow_dispatch: null
